@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0f0a1e"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Story Magic"/>
+  <title>Story Magic ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;background:#0f0a1e;overflow-x:hidden;}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:#1a1030}::-webkit-scrollbar-thumb{background:#6d28d9;border-radius:2px}
+    @keyframes bob0{to{transform:translateY(-12px) rotate(-4deg)}}
+    @keyframes bob1{to{transform:translateY(-8px) rotate(4deg)}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes glow{0%,100%{box-shadow:0 0 20px rgba(139,92,246,.4)}50%{box-shadow:0 0 40px rgba(139,92,246,.8)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .chip{cursor:pointer;border:2px solid #2e1d5e;border-radius:50px;padding:10px 16px;transition:all .18s;display:inline-flex;align-items:center;gap:7px;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;background:#1a1030;color:#bba4e8;touch-action:manipulation;}
+    .chip:active{transform:scale(.96)}
+    .chip.on{background:#4c1d95;color:#f0e6ff;border-color:#7c3aed;box-shadow:0 0 12px rgba(124,58,237,.5)}
+    .card{background:#160d2e;border:1px solid #2e1d5e;border-radius:20px;padding:20px}
+    .section-label{font-family:'Baloo 2',cursive;font-size:17px;color:#a78bfa;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+    input,textarea{background:#0f0a1e;border:2px solid #2e1d5e;border-radius:14px;color:#f0e6ff;font-family:'Nunito',sans-serif;font-size:16px;padding:13px 18px;width:100%;transition:border-color .2s;outline:none;}
+    input:focus,textarea:focus{border-color:#7c3aed}
+    .gen-btn{width:100%;padding:18px;background:linear-gradient(135deg,#7c3aed,#db2777);border:none;border-radius:16px;color:white;font-family:'Baloo 2',cursive;font-size:22px;cursor:pointer;transition:all .2s;animation:glow 2.5s ease-in-out infinite;letter-spacing:.5px;touch-action:manipulation;}
+    .gen-btn:active{transform:scale(.98)}
+    .gen-btn:disabled{opacity:.5;cursor:not-allowed;animation:none}
+    .progress-bar{height:6px;background:#2e1d5e;border-radius:3px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#db2777);transition:width .3s;border-radius:3px}
+    select{background:#1a1030;border:1px solid #2e1d5e;color:#bba4e8;border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer;font-family:'Nunito',sans-serif;}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const GENRES = [
+  { id:"adventure", label:"Adventure",   emoji:"🗺️", color:"#f59e0b" },
+  { id:"fantasy",   label:"Fantasy",     emoji:"🧙", color:"#8b5cf6" },
+  { id:"animals",   label:"Animals",     emoji:"🦁", color:"#10b981" },
+  { id:"space",     label:"Space",       emoji:"🚀", color:"#3b82f6" },
+  { id:"ocean",     label:"Ocean",       emoji:"🌊", color:"#06b6d4" },
+  { id:"dinosaurs", label:"Dinosaurs",   emoji:"🦕", color:"#84cc16" },
+  { id:"fairytale", label:"Fairy Tale",  emoji:"🏰", color:"#ec4899" },
+  { id:"superheroes",label:"Superheroes",emoji:"⚡", color:"#f97316" },
+];
+const SETTINGS = [
+  { id:"forest",    label:"Enchanted Forest", emoji:"🌲" },
+  { id:"kingdom",   label:"Magical Kingdom",  emoji:"👑" },
+  { id:"underwater",label:"Underwater City",  emoji:"🐠" },
+  { id:"space",     label:"Outer Space",      emoji:"🌌" },
+  { id:"desert",    label:"Desert Oasis",     emoji:"🏜️" },
+  { id:"mountains", label:"Snowy Mountains",  emoji:"🏔️" },
+  { id:"village",   label:"Cozy Village",     emoji:"🏡" },
+  { id:"island",    label:"Lost Island",      emoji:"🏝️" },
+];
+const MOODS = [
+  { id:"funny",        label:"Funny & Silly",  emoji:"😂" },
+  { id:"heartwarming", label:"Heartwarming",   emoji:"💖" },
+  { id:"exciting",     label:"Exciting",       emoji:"🎉" },
+  { id:"mysterious",   label:"Mysterious",     emoji:"🔮" },
+  { id:"peaceful",     label:"Peaceful",       emoji:"🌸" },
+];
+const COMPANIONS = [
+  { id:"none",   label:"Solo Hero",      emoji:"🦸" },
+  { id:"dragon", label:"Baby Dragon",    emoji:"🐉" },
+  { id:"fairy",  label:"Tiny Fairy",     emoji:"🧚" },
+  { id:"robot",  label:"Friendly Robot", emoji:"🤖" },
+  { id:"unicorn",label:"Unicorn",        emoji:"🦄" },
+  { id:"cat",    label:"Talking Cat",    emoji:"🐱" },
+];
+const LENGTHS = [
+  { id:"short",  label:"Quick Tale",    desc:"~2 min", parts:2 },
+  { id:"medium", label:"Bedtime Story", desc:"~4 min", parts:3 },
+  { id:"long",   label:"Epic Adventure",desc:"~7 min", parts:5 },
+];
+
+const pick  = arr => arr[Math.floor(Math.random()*arr.length)];
+const pickN = (arr,n) => [...arr].sort(()=>Math.random()-.5).slice(0,n);
+
+const OBSTACLES = {
+  adventure:  ["a rickety old bridge","a stormy river","a maze of giant boulders","a steep hidden cliff"],
+  fantasy:    ["an enchanted door that only opened with a riddle","a sleeping giant blocking the path","a field of forgetful flowers","a trickster goblin"],
+  animals:    ["a muddy swamp","a grumpy old badger","a tangle of thorny vines","a rushing waterfall"],
+  space:      ["a field of floating asteroids","a broken navigation star","a swirling nebula storm","a gravity glitch"],
+  ocean:      ["a giant whirlpool","a forest of tangled seaweed","a grumpy old crab","a sudden current"],
+  dinosaurs:  ["a river of bubbling lava","a herd of stampeding triceratops","a thick jungle fog","a steep volcano"],
+  fairytale:  ["a sleeping enchantment","a riddle-guarding gate","a jealous witch's spell","a confusing enchanted maze"],
+  superheroes:["a power-draining cloud","a villain's force field","a collapsing bridge","a sneaky trap"],
+};
+const DISCOVERIES = {
+  adventure:  ["a golden map hidden in a hollow tree","a secret shortcut through the mountains","a friendly guide who knew every trail","a magical compass that always pointed to help"],
+  fantasy:    ["a tiny spell book dropped by a passing wizard","a friendly talking mirror","a ring that glowed near the right path","a pouch of wish-dust"],
+  animals:    ["a wise old owl who remembered everything","a trail of berries left by a kind squirrel","a lost kitten who turned out to be a guide","a magical waterhole that showed the way"],
+  space:      ["a friendly alien who spoke in colours","a star map tattooed on a meteor","a hidden moon base full of snacks","a rocket powered by laughter"],
+  ocean:      ["a message in a bottle with perfect directions","a dolphin who loved singing stories","a glowing pearl that lit the deep dark","a map drawn in coral"],
+  dinosaurs:  ["a gentle brachiosaurus who offered a ride","a sparkling gem that scared off predators","a hidden cave packed with ancient drawings","a baby pterodactyl as a scout"],
+  fairytale:  ["a fairy godmother having a tea break","a magic bean sprout staircase","a kindly gnome with a shortcut","a wishing well that answered questions"],
+  superheroes:["a gadget belt left by a retired hero","a friendly kid sidekick","a secret tunnel under the city","a power-up smoothie"],
+};
+const SETTING_DESCS = {
+  forest:    ["towering trees whose leaves glittered like emeralds","paths carpeted with soft golden moss","fireflies that spelled out tiny messages"],
+  kingdom:   ["castle towers that scraped the pink clouds","streets paved with polished rose quartz","banners that fluttered in rainbow colours"],
+  underwater:["coral archways that hummed soft music","schools of fish in every colour imaginable","bubbles that carried whispered secrets"],
+  space:     ["planets that orbited like lazy tops","star clusters that looked like sprinkled sugar","moons that bounced with low gravity"],
+  desert:    ["sand dunes that shifted into new shapes at dawn","oasis pools that shimmered like mirrors","cacti that glowed softly at night"],
+  mountains: ["peaks draped in shawls of fresh snow","ice crystals that chimed in the wind","hidden hot springs that steamed like a cosy bath"],
+  village:   ["bakeries that breathed cinnamon into the morning air","cobblestone lanes wound between flower-box cottages","a clock tower that chimed lullabies at noon"],
+  island:    ["beaches of violet sand","palm trees hung with lantern fruit","a lagoon so clear you could count every pebble"],
+};
+const COMPANION_ACTIONS = {
+  none:   ["{name} took a deep breath and relied on their own clever mind","{name} remembered something kind their family had told them","{name} stood tall and trusted their own brave heart"],
+  dragon: ["the little dragon sneezed a helpful spark of fire","Ember the dragon flapped tiny wings to lift {name} over the obstacle","the dragon's warm glow lit the way through the dark"],
+  fairy:  ["the fairy scattered a handful of glittering dust","the fairy whispered an old forest spell","the fairy zipped ahead and scouted the path"],
+  robot:  ["the robot beeped three times and produced exactly the right tool","the robot calculated seventeen solutions in under a second","the robot projected a helpful hologram map"],
+  unicorn:["the unicorn's horn glowed and pointed the way","the unicorn trotted forward and the obstacle melted away","the unicorn let out a melodic whinny that calmed everything down"],
+  cat:    ["the cat landed on all four paws and purred the answer","the cat squeezed through a tiny gap and found the solution","the cat tilted its head, blinked slowly, and somehow everything was fine"],
+};
+const MORALS = {
+  funny:       "Even on the silliest of days, laughter is the best compass.",
+  heartwarming:"The warmest adventures begin and end with the people we love.",
+  exciting:    "Courage is not the absence of fear — it is taking the next step anyway.",
+  mysterious:  "Every mystery has an answer waiting patiently for a curious mind.",
+  peaceful:    "The quietest moments often hold the greatest magic.",
+};
+
+const BG_GRADIENTS = {
+  forest:    ["#1a472a","#2d6a4f","#52b788"],
+  kingdom:   ["#4a0e8f","#7b2d8b","#c77dff"],
+  underwater:["#023e8a","#0096c7","#48cae4"],
+  space:     ["#03045e","#023e8a","#0077b6"],
+  desert:    ["#92400e","#d97706","#fbbf24"],
+  mountains: ["#1e3a5f","#5b8db8","#caf0f8"],
+  village:   ["#6d4c41","#a1887f","#ffab91"],
+  island:    ["#065f46","#059669","#6ee7b7"],
+};
+const SCENE_EMOJIS = {
+  adventure:   [["🗺️","⛰️"],["🌄","🔭"],["🧗","🏔️"],["🎯","🌟"]],
+  fantasy:     [["🏰","🌟"],["🧙","✨"],["🐲","🔮"],["👸","🌈"]],
+  animals:     [["🦁","🌿"],["🐘","🌺"],["🦒","🌳"],["🦋","🍃"]],
+  space:       [["🚀","🌌"],["🪐","⭐"],["👾","🌙"],["🛸","💫"]],
+  ocean:       [["🌊","🐋"],["🐠","🪸"],["🐙","🌊"],["🐬","🔵"]],
+  dinosaurs:   [["🦕","🌴"],["🦖","🌋"],["🦴","🌿"],["🥚","🌱"]],
+  fairytale:   [["🏰","🌹"],["🧚","✨"],["🦢","💎"],["🌙","⭐"]],
+  superheroes: [["⚡","🦸"],["💥","🌆"],["🛡️","⚡"],["🌟","🏙️"]],
+};
+
+function buildStory(cfg) {
+  const {childName:raw,genre,setting,mood,companion,length} = cfg;
+  const name = raw.trim()||"the brave one";
+  const genreData    = GENRES.find(g=>g.id===genre);
+  const settingData  = SETTINGS.find(s=>s.id===setting);
+  const lengthData   = LENGTHS.find(l=>l.id===length);
+  const numParts     = lengthData.parts;
+  const settingDescs = SETTING_DESCS[setting]||SETTING_DESCS.forest;
+  const obstacles    = pickN(OBSTACLES[genre]||OBSTACLES.adventure, numParts);
+  const discoveries  = pickN(DISCOVERIES[genre]||DISCOVERIES.adventure, numParts);
+  const compActions  = COMPANION_ACTIONS[companion]||COMPANION_ACTIONS.none;
+  const moral        = MORALS[mood]||MORALS.exciting;
+  const replace = s => s.replace(/{name}/g,name);
+  const titleTemplates = [
+    `${name} and the ${pick(["Secret of","Mystery of","Legend of","Quest for"])} the ${pick(["Golden","Silver","Crystal","Ancient"])} ${pick(["Star","Key","Stone","Map"])}`,
+    `${name}'s ${pick(["Great","Magnificent","Incredible","Legendary"])} ${pick(["Journey","Adventure","Quest","Expedition"])}`,
+    `The Day ${name} ${pick(["Saved","Discovered","Unlocked","Changed"])} ${settingData.label}`,
+  ];
+  const title   = pick(titleTemplates);
+  const tagline = `A ${mood} ${genre} story set in ${settingData.label}.`;
+  const openings = [
+    `Once upon a time, in a land of ${settingDescs[0]}, there lived a remarkable young hero named ${name}. More than anything in the world, ${name} dreamed of going on a real adventure. One bright morning, ${name} woke up to find a mysterious note tucked under the pillow. It read: "The ${settingData.label} needs you — come quickly!" Without a moment's hesitation, ${name} leapt out of bed.`,
+    `In the heart of ${settingData.label}, where ${settingDescs[1]||settingDescs[0]}, a young hero named ${name} lived a perfectly ordinary life — until today. A small glowing package appeared on the doorstep. Inside was a single feather and a note: "Only the bravest can help us now." ${name}'s eyes lit up.`,
+    `${name} had always believed that somewhere beyond the ${settingData.label} lay something extraordinary. Today was the day they would find out. Packing a small bag and ${companion!=="none"?`saying hello to their companion`:`taking a deep breath`}, ${name} stepped outside into a morning that sparkled with possibility.`,
+  ];
+  const middles = Array.from({length:Math.max(0,numParts-2)},(_,i)=>{
+    const obs  = obstacles[i]||obstacles[0];
+    const disc = discoveries[i]||discoveries[0];
+    const act  = replace(pick(compActions));
+    return `Not long into the journey, ${name} came across ${obs}. It seemed impossible to pass! But then — ${act}. And there, just beyond the obstacle, ${name} found ${disc}. Things were beginning to look up.`;
+  });
+  const climaxObs  = obstacles[numParts-2]||obstacles[0];
+  const climaxes = [
+    `At last, ${name} reached the heart of ${settingData.label}. The final challenge stood before them: ${climaxObs}. Everything felt impossible. But ${name} remembered every obstacle overcome. With ${replace(pick(compActions).toLowerCase())}, ${name} pushed through. And there it was — shining like a promise kept.`,
+    `The biggest challenge waited at the very centre of ${settingData.label}: ${climaxObs}. ${name}'s hands trembled a little. But bravery is going forward anyway. ${replace(pick(compActions))}. The path opened, and ${name} stepped through into the light.`,
+  ];
+  const endings = [
+    `As the sun dipped below the horizon and painted the sky in warm pinks and golds, ${name} headed home. The ${settingData.label} was safe, the adventure complete, and ${name}'s heart was so full it nearly burst. That night, tucked up in bed, ${name} smiled — because they had been brave enough all along.`,
+    `The journey home felt lighter than air. ${name} hummed a little tune and thought about everything — the friends made, the fears faced, the wonders seen. And by the time the stars blinked on one by one, ${name} was snuggled up warm, already dreaming of tomorrow.`,
+  ];
+  const allParts = [pick(openings),...middles,pick(climaxes),pick(endings)];
+  const headings = ["The Journey Begins","On the Road","A Tricky Twist","The Big Challenge","Deeper In","Almost There","The Final Moment","Home Again"];
+  const chEmojis = ["🌅","🚶","😮","⚔️","🌟","🏁","💫","🏠"];
+  const chapters = allParts.map((text,i)=>({heading:headings[i]||`Part ${i+1}`,text,emoji:chEmojis[i]||"📖"}));
+  const endingNote = `Sweet dreams, ${name}. Remember — every great adventure begins with one brave step. 🌙✨`;
+  return {title,tagline,chapters,moral,endingNote,genreData,settingData};
+}
+
+function Illustration({genre,setting,scene}) {
+  const stops = BG_GRADIENTS[setting]||BG_GRADIENTS.forest;
+  const pairs = SCENE_EMOJIS[genre]||SCENE_EMOJIS.adventure;
+  const pair  = pairs[scene%pairs.length];
+  return (
+    <div style={{background:`linear-gradient(135deg,${stops[0]} 0%,${stops[1]} 55%,${stops[2]} 100%)`,borderRadius:24,padding:"28px 20px",textAlign:"center",position:"relative",overflow:"hidden",minHeight:130}}>
+      {[...Array(14)].map((_,i)=>(
+        <span key={i} style={{position:"absolute",fontSize:`${6+i%4*3}px`,opacity:.2,left:`${(i*29+7)%93}%`,top:`${(i*19+5)%85}%`}}>✦</span>
+      ))}
+      <div style={{position:"relative",display:"flex",justifyContent:"center",alignItems:"center",gap:28,fontSize:58,filter:"drop-shadow(0 6px 12px rgba(0,0,0,.35))"}}>
+        {pair.map((e,i)=>(
+          <span key={i} style={{display:"inline-block",animation:`bob${i} ${2.4+i*.6}s ease-in-out infinite alternate`}}>{e}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function useNarrator() {
+  const [speaking,setSpeaking] = useState(false);
+  const [paused,setPaused]     = useState(false);
+  const [progress,setProgress] = useState(0);
+  const stop = useCallback(()=>{
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);setPaused(false);setProgress(0);
+  },[]);
+  const speak = useCallback((text,voice)=>{
+    stop();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate=.88; u.pitch=1.1;
+    if(voice) u.voice=voice;
+    const len = text.length;
+    u.onstart  = ()=>{setSpeaking(true);setPaused(false)};
+    u.onend    = ()=>{setSpeaking(false);setPaused(false);setProgress(1)};
+    u.onerror  = ()=>{setSpeaking(false);setPaused(false)};
+    u.onboundary = e=>{if(e.name==="word") setProgress(e.charIndex/len)};
+    window.speechSynthesis.speak(u);
+    setSpeaking(true);
+  },[stop]);
+  const pause  = useCallback(()=>{window.speechSynthesis?.pause();setPaused(true)},[]);
+  const resume = useCallback(()=>{window.speechSynthesis?.resume();setPaused(false)},[]);
+  useEffect(()=>()=>stop(),[stop]);
+  return {speaking,paused,progress,speak,pause,resume,stop};
+}
+
+function App() {
+  const [step,setStep]     = useState("setup");
+  const [config,setConfig] = useState({childName:"",genre:"adventure",setting:"forest",mood:"exciting",companion:"none",length:"medium"});
+  const [story,setStory]   = useState(null);
+  const [scene,setScene]   = useState(0);
+  const [voices,setVoices] = useState([]);
+  const [voiceIdx,setVoiceIdx] = useState(0);
+  const narrator = useNarrator();
+  const topRef = useRef(null);
+
+  useEffect(()=>{
+    const load=()=>{
+      const all = window.speechSynthesis?.getVoices()||[];
+      setVoices(all.filter(v=>v.lang.startsWith("en")).slice(0,8));
+    };
+    load();
+    window.speechSynthesis?.addEventListener("voiceschanged",load);
+    return ()=>window.speechSynthesis?.removeEventListener("voiceschanged",load);
+  },[]);
+
+  useEffect(()=>{
+    if(!story) return;
+    const t = setInterval(()=>setScene(s=>s+1),5000);
+    return ()=>clearInterval(t);
+  },[story]);
+
+  const set = (k,v)=>setConfig(c=>({...c,[k]:v}));
+
+  const generate = ()=>{
+    narrator.stop();
+    setStory(buildStory(config));
+    setScene(0);
+    setStep("story");
+    setTimeout(()=>topRef.current?.scrollIntoView({behavior:"smooth"}),100);
+  };
+
+  const handleAudio = ()=>{
+    const fullText = story
+      ? `${story.title}. ${story.tagline}. `+story.chapters.map(ch=>`${ch.heading}. ${ch.text}`).join(" ")+` The lesson: ${story.moral}. ${story.endingNote}`
+      : "";
+    if(narrator.speaking&&!narrator.paused){narrator.pause();return;}
+    if(narrator.paused){narrator.resume();return;}
+    narrator.speak(fullText,voices[voiceIdx]);
+  };
+
+  const accent = id=>GENRES.find(g=>g.id===id)?.color||"#a78bfa";
+
+  return (
+    <div style={{minHeight:"100vh",background:"#0f0a1e",color:"#f0e6ff",fontFamily:"'Nunito',sans-serif"}}>
+      {/* header */}
+      <header style={{background:"linear-gradient(135deg,#1a0938,#0f0a1e)",padding:"28px 20px 20px",textAlign:"center",borderBottom:"1px solid #2e1d5e",position:"sticky",top:0,zIndex:10}}>
+        <h1 style={{fontFamily:"'Baloo 2',cursive",fontSize:"clamp(22px,6vw,38px)",background:"linear-gradient(135deg,#a78bfa,#f472b6)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",letterSpacing:1}}>
+          📖 Story Magic ✨
+        </h1>
+        <p style={{color:"#4a3a6b",fontSize:12,marginTop:4,fontWeight:600}}>Free forever · No account needed</p>
+      </header>
+
+      <div ref={topRef} style={{maxWidth:620,margin:"0 auto",padding:"20px 14px 80px",display:"flex",flexDirection:"column",gap:16}}>
+
+        {step==="setup" && (<>
+          {/* Name */}
+          <div className="card">
+            <div className="section-label">🧒 Who is the hero?</div>
+            <input placeholder="Enter the child's name…" value={config.childName} onChange={e=>set("childName",e.target.value)}/>
+          </div>
+
+          {/* Genre */}
+          <div className="card">
+            <div className="section-label">🎭 Genre</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              {GENRES.map(g=>(
+                <button key={g.id} className={`chip ${config.genre===g.id?"on":""}`}
+                  onClick={()=>set("genre",g.id)}
+                  style={config.genre===g.id?{background:`${g.color}22`,borderColor:g.color,color:g.color}:{}}>
+                  {g.emoji} {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Setting */}
+          <div className="card">
+            <div className="section-label">🌍 Setting</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              {SETTINGS.map(s=>(
+                <button key={s.id} className={`chip ${config.setting===s.id?"on":""}`} onClick={()=>set("setting",s.id)}>
+                  {s.emoji} {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mood */}
+          <div className="card">
+            <div className="section-label">🎨 Mood</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              {MOODS.map(m=>(
+                <button key={m.id} className={`chip ${config.mood===m.id?"on":""}`} onClick={()=>set("mood",m.id)}>
+                  {m.emoji} {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Companion */}
+          <div className="card">
+            <div className="section-label">🤝 Companion</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+              {COMPANIONS.map(c=>(
+                <button key={c.id} className={`chip ${config.companion===c.id?"on":""}`} onClick={()=>set("companion",c.id)}>
+                  {c.emoji} {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Length */}
+          <div className="card">
+            <div className="section-label">📏 Length</div>
+            <div style={{display:"flex",gap:8}}>
+              {LENGTHS.map(l=>(
+                <button key={l.id} onClick={()=>set("length",l.id)}
+                  style={{flex:1,padding:"13px 8px",borderRadius:14,border:`2px solid ${config.length===l.id?"#7c3aed":"#2e1d5e"}`,background:config.length===l.id?"#1a0938":"#0f0a1e",cursor:"pointer",transition:"all .18s",touchAction:"manipulation"}}>
+                  <div style={{fontFamily:"'Baloo 2',cursive",fontSize:14,color:config.length===l.id?"#a78bfa":"#7c6aad",marginBottom:3}}>{l.label}</div>
+                  <div style={{fontSize:11,color:"#4a3a6b"}}>{l.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button className="gen-btn" disabled={!config.childName.trim()} onClick={generate}>
+            ✨ Create My Story!
+          </button>
+          {!config.childName.trim()&&<p style={{textAlign:"center",color:"#4a3a6b",fontSize:13}}>Enter a name above ↑</p>}
+        </>)}
+
+        {step==="story"&&story&&(
+          <div style={{animation:"fadeUp .5s ease"}}>
+            <Illustration genre={config.genre} setting={config.setting} scene={scene}/>
+
+            {/* Title */}
+            <div className="card" style={{textAlign:"center",marginTop:16,border:`1px solid ${accent(config.genre)}44`}}>
+              <div style={{fontSize:42,marginBottom:8}}>{story.genreData.emoji}</div>
+              <h2 style={{fontFamily:"'Baloo 2',cursive",fontSize:"clamp(18px,5vw,28px)",background:`linear-gradient(135deg,${accent(config.genre)},#f472b6)`,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1.25,marginBottom:10}}>
+                {story.title}
+              </h2>
+              <p style={{color:"#7c6aad",fontStyle:"italic",fontSize:14,marginBottom:12}}>{story.tagline}</p>
+              <div style={{display:"flex",justifyContent:"center",gap:6,flexWrap:"wrap"}}>
+                {[story.genreData.label,story.settingData.label,MOODS.find(m=>m.id===config.mood)?.label].map((t,i)=>(
+                  <span key={i} style={{background:`${accent(config.genre)}22`,color:accent(config.genre),border:`1px solid ${accent(config.genre)}55`,borderRadius:50,padding:"3px 11px",fontSize:11,fontWeight:700}}>{t}</span>
+                ))}
+              </div>
+            </div>
+
+            {/* Audio */}
+            <div className="card" style={{marginTop:14}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+                <span style={{fontFamily:"'Baloo 2',cursive",color:"#a78bfa",fontSize:15}}>🎧 Read Aloud</span>
+                {voices.length>1&&(
+                  <select value={voiceIdx} onChange={e=>setVoiceIdx(+e.target.value)}>
+                    {voices.map((v,i)=><option key={i} value={i}>{v.name.slice(0,20)}</option>)}
+                  </select>
+                )}
+              </div>
+              {narrator.speaking&&(
+                <div className="progress-bar" style={{marginBottom:10}}>
+                  <div className="progress-fill" style={{width:`${narrator.progress*100}%`}}/>
+                </div>
+              )}
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={handleAudio} style={{flex:1,padding:"13px",borderRadius:12,border:"none",background:narrator.speaking&&!narrator.paused?"linear-gradient(135deg,#4c1d95,#831843)":"linear-gradient(135deg,#7c3aed,#db2777)",color:"white",fontFamily:"'Baloo 2',cursive",fontSize:17,cursor:"pointer",touchAction:"manipulation"}}>
+                  {narrator.speaking&&!narrator.paused?"⏸ Pause":narrator.paused?"▶️ Resume":"▶️ Play Story"}
+                </button>
+                {narrator.speaking&&(
+                  <button onClick={narrator.stop} style={{padding:"13px 16px",borderRadius:12,border:"1px solid #2e1d5e",background:"#0f0a1e",color:"#a78bfa",cursor:"pointer",fontFamily:"'Baloo 2',cursive",fontSize:16,touchAction:"manipulation"}}>⏹</button>
+                )}
+              </div>
+              <p style={{color:"#4a3a6b",fontSize:11,textAlign:"center",marginTop:8}}>Uses your device's built-in voice — 100% free!</p>
+            </div>
+
+            {/* Chapters */}
+            {story.chapters.map((ch,i)=>(
+              <div key={i} className="card" style={{marginTop:12,borderLeft:`4px solid ${accent(config.genre)}`}}>
+                <div style={{fontFamily:"'Baloo 2',cursive",fontSize:16,color:accent(config.genre),marginBottom:9}}>{ch.emoji} {ch.heading}</div>
+                <p style={{lineHeight:1.85,fontSize:15,color:"#d4c5f0"}}>{ch.text}</p>
+              </div>
+            ))}
+
+            {/* Moral */}
+            <div style={{background:"#1a0938",border:"2px dashed #4c1d95",borderRadius:16,padding:"18px 20px",marginTop:12,textAlign:"center"}}>
+              <div style={{fontSize:26,marginBottom:6}}>🌟</div>
+              <div style={{fontFamily:"'Baloo 2',cursive",fontSize:13,color:"#7c3aed",marginBottom:5}}>Today's lesson</div>
+              <p style={{color:"#c4b0e8",fontStyle:"italic",fontSize:15,lineHeight:1.7}}>{story.moral}</p>
+            </div>
+
+            {/* Ending */}
+            <div style={{background:"linear-gradient(135deg,#0f0a1e,#1a0938)",border:"1px solid #2e1d5e",borderRadius:16,padding:"20px",marginTop:12,textAlign:"center"}}>
+              <div style={{fontSize:38,marginBottom:8}}>🌙</div>
+              <p style={{fontFamily:"'Baloo 2',cursive",fontSize:17,color:"#a78bfa",lineHeight:1.7}}>{story.endingNote}</p>
+            </div>
+
+            {/* Buttons */}
+            <div style={{display:"flex",gap:10,marginTop:16,flexWrap:"wrap"}}>
+              <button onClick={generate} style={{flex:1,minWidth:130,padding:"14px",borderRadius:12,border:"none",background:"linear-gradient(135deg,#7c3aed,#db2777)",color:"white",fontFamily:"'Baloo 2',cursive",fontSize:15,cursor:"pointer",touchAction:"manipulation"}}>
+                🔄 New Story
+              </button>
+              <button onClick={()=>{narrator.stop();setStep("setup");}} style={{flex:1,minWidth:130,padding:"14px",borderRadius:12,border:"1px solid #2e1d5e",background:"transparent",color:"#a78bfa",fontFamily:"'Baloo 2',cursive",fontSize:15,cursor:"pointer",touchAction:"manipulation"}}>
+                🎛️ Change Settings
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
